@@ -1,6 +1,21 @@
 import httpService from "Services/http.service";
 import type { TimetableSlot } from "../types";
 
+export interface DownloadTimetableParams {
+  format: "pdf" | "csv";
+  layout?: "weekly" | "list";
+  classId?: string;
+  division?: string;
+  teacherId?: string;
+  subjectId?: string;
+  days?: string[];
+  search?: string;
+  includeBreak?: boolean;
+  breakTitle?: string;
+  breakStartTime?: string;
+  breakEndTime?: string;
+}
+
 export const timetableService = {
   getTimetables: async (params?: {
     classId?: string;
@@ -50,6 +65,37 @@ export const timetableService = {
     timetables: TimetableSlot[];
   }> => {
     return httpService.post("/api/timetables/generate", config);
+  },
+
+  downloadTimetable: async (params: DownloadTimetableParams): Promise<void> => {
+    const queryParams: Record<string, string> = {
+      format: params.format,
+      layout: params.layout || "weekly",
+      includeBreak: params.includeBreak === false ? "false" : "true",
+    };
+
+    if (params.classId) queryParams.classId = params.classId;
+    if (params.division) queryParams.division = params.division;
+    if (params.teacherId) queryParams.teacherId = params.teacherId;
+    if (params.subjectId) queryParams.subjectId = params.subjectId;
+    if (params.days && params.days.length > 0) queryParams.days = params.days.join(",");
+    if (params.search?.trim()) queryParams.search = params.search.trim();
+    if (params.breakTitle) queryParams.breakTitle = params.breakTitle;
+    if (params.breakStartTime) queryParams.breakStartTime = params.breakStartTime;
+    if (params.breakEndTime) queryParams.breakEndTime = params.breakEndTime;
+
+    const { blob, filename } = await httpService.getBlob("/api/timetables/download", {
+      params: queryParams,
+    });
+
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename || `timetable.${params.format}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.URL.revokeObjectURL(url);
   },
 };
 

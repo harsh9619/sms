@@ -60,6 +60,44 @@ class HttpService {
     return res.json();
   }
 
+  async getBlob(
+    url: string,
+    options: { params?: Record<string, any>; headers?: Record<string, string> } = {}
+  ): Promise<{ blob: Blob; filename?: string }> {
+    let finalUrl = this.formatUrl(url);
+
+    if (options.params && typeof options.params === "object") {
+      const query = new URLSearchParams();
+      Object.entries(options.params).forEach(([key, val]) => {
+        if (val !== undefined && val !== null && val !== "") {
+          query.append(key, String(val));
+        }
+      });
+      const queryString = query.toString();
+      if (queryString) {
+        finalUrl += (finalUrl.includes("?") ? "&" : "?") + queryString;
+      }
+    }
+
+    const headers = this.getHeaders(options.headers || {});
+    delete headers["Content-Type"];
+
+    const res = await fetch(finalUrl, {
+      method: "GET",
+      headers,
+    });
+    if (!res.ok) {
+      const errorData = await res.json().catch(() => ({}));
+      throw new Error(errorData.message || errorData.error || `HTTP error ${res.status}`);
+    }
+
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1];
+    const blob = await res.blob();
+    return { blob, filename };
+  }
+
   async post<T = any>(url: string, body?: any, headers: Record<string, string> = {}): Promise<T> {
     const isFormData = body instanceof FormData;
     const reqHeaders = this.getHeaders(headers);

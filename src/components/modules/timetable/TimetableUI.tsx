@@ -10,6 +10,8 @@ import { TimetableDayGrid } from "./TimetableDayGrid";
 import { TimetableWeeklyView } from "./TimetableWeeklyView";
 import { AddSlotModal } from "./AddSlotModal";
 import { AutoGeneratorModal } from "./AutoGeneratorModal";
+import { DownloadTimetableModal } from "./DownloadTimetableModal";
+import type { DownloadTimetableParams } from "../../../Services/timetable.service";
 
 export interface TimetableUIProps {
   user: any;
@@ -67,6 +69,13 @@ export interface TimetableUIProps {
   setGenConfig: React.Dispatch<React.SetStateAction<any>>;
   handleRunGenerator: () => void;
   toggleDaySelection: (day: string) => void;
+  showDownloadModal: boolean;
+  setShowDownloadModal: (val: boolean) => void;
+  downloading: boolean;
+  downloadError: string | null;
+  studentClassId: string;
+  downloadSubjectOptions: Array<{ id: string; name: string }>;
+  handleDownloadTimetable: (params: DownloadTimetableParams) => Promise<void>;
 }
 
 export function TimetableUI({
@@ -123,6 +132,13 @@ export function TimetableUI({
   setGenConfig,
   handleRunGenerator,
   toggleDaySelection,
+  showDownloadModal,
+  setShowDownloadModal,
+  downloading,
+  downloadError,
+  studentClassId,
+  downloadSubjectOptions,
+  handleDownloadTimetable,
 }: TimetableUIProps) {
   return (
     <div className="space-y-3.5">
@@ -167,6 +183,7 @@ export function TimetableUI({
         getCurrentDayOfWeek={getCurrentDayOfWeek}
         setShowGenModal={setShowGenModal}
         openAddModal={openAddModal}
+        onOpenDownloadModal={() => setShowDownloadModal(true)}
       />
 
       {/* Overview KPI Stats */}
@@ -261,6 +278,30 @@ export function TimetableUI({
         DAYS_OF_WEEK={DAYS_OF_WEEK}
         reduxTimetable={reduxTimetable}
         handleSave={handleSave}
+      />
+
+      <DownloadTimetableModal
+        showDownloadModal={showDownloadModal}
+        setShowDownloadModal={setShowDownloadModal}
+        user={user}
+        classes={classes}
+        masterClassOptions={masterClassOptions}
+        teachers={teachers}
+        subjectsOptions={downloadSubjectOptions}
+        DAYS_OF_WEEK={DAYS_OF_WEEK}
+        breakConfig={breakConfig}
+        currentPageFilters={{
+          classId: selectedClassId,
+          division: selectedDivision,
+          teacherId: selectedTeacherId,
+          day: selectedDay,
+          search: searchQuery,
+        }}
+        studentClassId={studentClassId}
+        reduxTimetable={reduxTimetable}
+        onDownload={handleDownloadTimetable}
+        downloading={downloading}
+        downloadError={downloadError}
       />
     </div>
   );

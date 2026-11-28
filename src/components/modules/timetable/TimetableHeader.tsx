@@ -1,5 +1,5 @@
 import React from "react";
-import { Calendar, Layers, Wand2, Plus } from "lucide-react";
+import { Calendar, Layers, Wand2, Plus, Download } from "lucide-react";
 import { Button } from "../../ui/Button";
 
 interface TimetableHeaderProps {
@@ -12,6 +12,7 @@ interface TimetableHeaderProps {
   getCurrentDayOfWeek: () => string;
   setShowGenModal: (val: boolean) => void;
   openAddModal: () => void;
+  onOpenDownloadModal: () => void;
 }
 
 export const TimetableHeader: React.FC<TimetableHeaderProps> = ({
@@ -24,6 +25,7 @@ export const TimetableHeader: React.FC<TimetableHeaderProps> = ({
   getCurrentDayOfWeek,
   setShowGenModal,
   openAddModal,
+  onOpenDownloadModal,
 }) => {
   return (
     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-card/60 backdrop-blur-md p-4 sm:p-5 rounded-2xl border border-border/60 shadow-xs">
@@ -70,6 +72,14 @@ export const TimetableHeader: React.FC<TimetableHeaderProps> = ({
             <Layers className="h-3.5 w-3.5" /> Day Grid Matrix
           </button>
         </div>
+
+        <Button
+          variant="outline"
+          onClick={onOpenDownloadModal}
+          className="border-primary/40 text-primary hover:bg-primary/10 gap-1.5 font-semibold h-9 text-xs px-3.5"
+        >
+          <Download className="h-3.5 w-3.5" /> Download
+        </Button>
 
         {user?.role === "admin" && (
           <>

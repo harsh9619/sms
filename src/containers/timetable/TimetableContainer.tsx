@@ -16,6 +16,7 @@ import {
 } from "../../saga";
 import classService from "../../Services/class.service";
 import classSubjectService from "../../Services/classSubject.service";
+import timetableService, { type DownloadTimetableParams } from "../../Services/timetable.service";
 import type { TimetableSlot, ClassInfo, Teacher } from "../../types";
 import { TimetableUI } from "../../components/modules/timetable/TimetableUI";
 import { Calendar, Clock, BookOpen, Layers, Coffee, GraduationCap, Users } from "lucide-react";
@@ -112,6 +113,10 @@ function TimetableContainerContent({
 
   // Auto-Generator Modal State
   const [showGenModal, setShowGenModal] = useState(false);
+  // Download Modal State
+  const [showDownloadModal, setShowDownloadModal] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const [genConfig, setGenConfig] = useState({
     scope: "selected", // "selected" or "all"
     daysOfWeek: ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
@@ -642,6 +647,41 @@ function TimetableContainerContent({
     setViewMode("weekly");
   };
 
+  const downloadSubjectOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    uniqueSubjectsList.forEach((s) => {
+      if (s.id && s.name) map.set(String(s.id), s.name);
+    });
+    reduxTimetable.forEach((slot) => {
+      if (slot.subjectId && slot.subjectName && !map.has(String(slot.subjectId))) {
+        map.set(String(slot.subjectId), slot.subjectName);
+      }
+    });
+    subjectTeacherConfigs.forEach((cfg: any) => {
+      const id = String(cfg.subjectMasterId || cfg.subjectId || "");
+      const name = cfg.subjectName || cfg.name || "";
+      if (id && name && !map.has(id)) {
+        map.set(id, name);
+      }
+    });
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [uniqueSubjectsList, reduxTimetable, subjectTeacherConfigs]);
+
+  const handleDownloadTimetable = async (params: DownloadTimetableParams) => {
+    setDownloadError(null);
+    setDownloading(true);
+    try {
+      await timetableService.downloadTimetable(params);
+      setShowDownloadModal(false);
+    } catch (err: any) {
+      setDownloadError(err?.message || "Failed to download timetable. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <TimetableUI
       user={user}
@@ -699,6 +739,16 @@ function TimetableContainerContent({
       setGenConfig={setGenConfig}
       handleRunGenerator={handleRunGenerator}
       toggleDaySelection={toggleDaySelection}
+      showDownloadModal={showDownloadModal}
+      setShowDownloadModal={(val: boolean) => {
+        if (val) setDownloadError(null);
+        setShowDownloadModal(val);
+      }}
+      downloading={downloading}
+      downloadError={downloadError}
+      studentClassId={studentClassId}
+      downloadSubjectOptions={downloadSubjectOptions}
+      handleDownloadTimetable={handleDownloadTimetable}
     />
   );
 }
