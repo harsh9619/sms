@@ -14,22 +14,24 @@ interface TimetableStatsProps {
 
 export const TimetableStats: React.FC<TimetableStatsProps> = ({ roleStats }) => {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
       {roleStats.map((stat, idx) => {
         const IconComp = stat.icon;
         return (
           <div
             key={idx}
-            className="bg-card/70 border border-border/60 p-3 rounded-xl flex items-center gap-3 shadow-xs hover:border-primary/30 transition-all"
+            className="bg-card/85 border border-border/70 px-3 py-2.5 rounded-xl flex items-center gap-2.5 shadow-xs hover:border-primary/35 transition-all min-w-0"
           >
-            <div className={`p-2.5 rounded-lg ${stat.bg} ${stat.color} shrink-0`}>
-              <IconComp className="h-4.5 w-4.5" />
+            <div className={`p-2 rounded-lg ${stat.bg} ${stat.color} shrink-0`}>
+              <IconComp className="h-4 w-4" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider truncate">
+            <div className="min-w-0 flex-1 text-left">
+              <div className="text-sm sm:text-base font-extrabold text-foreground leading-tight truncate">
+                {stat.val}
+              </div>
+              <div className="text-[10px] sm:text-[11px] font-medium text-muted-foreground leading-tight mt-0.5 truncate">
                 {stat.label}
-              </p>
-              <h4 className="text-base font-bold text-foreground mt-0.5 truncate">{stat.val}</h4>
+              </div>
             </div>
           </div>
         );

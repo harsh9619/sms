@@ -109,7 +109,7 @@ export const TimetableDayGrid: React.FC<TimetableDayGridProps> = ({
                       colSpan={targetClasses.length}
                       className="p-2 text-center text-xs tracking-wider uppercase bg-amber-500/10 font-bold text-amber-700 dark:text-amber-300"
                     >
-                      🍽️ {breakConfig.title} (Recess Break All Classes)
+                      🍽️ {breakConfig.title} (Lunch Break All Classes)
                     </td>
                   </tr>
                 );

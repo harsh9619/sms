@@ -15,12 +15,13 @@ import {
   LayoutGrid,
   List,
   AlertTriangle,
+  CheckCircle2,
   Loader2,
 } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { Input } from "../../ui/Input";
+import timetableService, { type DownloadTimetableParams } from "../../../Services/timetable.service";
 import type { ClassInfo, Teacher, TimetableSlot } from "../../../types";
-import type { DownloadTimetableParams } from "../../../Services/timetable.service";
 
 interface DownloadTimetableModalProps {
   showDownloadModal: boolean;
@@ -76,6 +77,8 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
   const [selectedDays, setSelectedDays] = useState<string[]>([...DAYS_OF_WEEK]);
   const [search, setSearch] = useState<string>("");
   const [includeBreak, setIncludeBreak] = useState<boolean>(breakConfig.enabled);
+  const [serverSlots, setServerSlots] = useState<TimetableSlot[] | null>(null);
+  const [checkingMatches, setCheckingMatches] = useState(false);
 
   // Sync modal defaults from the current page filters whenever opened
   useEffect(() => {
@@ -91,6 +94,7 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
     );
     setSearch(currentPageFilters.search || "");
     setIncludeBreak(breakConfig.enabled);
+    setServerSlots(null);
   }, [showDownloadModal]);
 
   const divisionOptions = useMemo(() => {
@@ -114,9 +118,51 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
     return false;
   }, [currentPageFilters, classId, division, teacherId, selectedDays]);
 
+  // Fetch server slots when modal filters broaden beyond the currently loaded page data
+  useEffect(() => {
+    if (!showDownloadModal || !isBroaderThanLoadedPage) {
+      setServerSlots(null);
+      setCheckingMatches(false);
+      return;
+    }
+
+    let cancelled = false;
+    setCheckingMatches(true);
+
+    timetableService
+      .getTimetables({
+        classId: !isStudent && classId ? classId : undefined,
+        division: !isStudent && division ? division : undefined,
+        teacherId: !isStudent && teacherId ? teacherId : undefined,
+      })
+      .then((res) => {
+        if (!cancelled) {
+          setServerSlots(Array.isArray(res) ? res : []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setServerSlots(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setCheckingMatches(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showDownloadModal, isBroaderThanLoadedPage, isStudent, classId, division, teacherId]);
+
   const estimatedMatches = useMemo(() => {
-    if (isBroaderThanLoadedPage) return null;
-    return reduxTimetable.filter((slot) => {
+    if (isBroaderThanLoadedPage) {
+      if (checkingMatches || serverSlots === null) return null;
+    }
+    const sourceSlots = isBroaderThanLoadedPage && serverSlots !== null ? serverSlots : reduxTimetable;
+
+    return sourceSlots.filter((slot) => {
       if (
         classId &&
         String(slot.classMasterId || slot.classId) !== String(classId) &&
@@ -156,6 +202,8 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
     }).length;
   }, [
     isBroaderThanLoadedPage,
+    checkingMatches,
+    serverSlots,
     reduxTimetable,
     classId,
     division,
@@ -164,6 +212,8 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
     selectedDays,
     search,
   ]);
+
+  const hasNoMatches = estimatedMatches === 0;
 
   if (!showDownloadModal) return null;
 
@@ -184,6 +234,7 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
   };
 
   const handleSubmit = async () => {
+    if (hasNoMatches) return;
     const activeDays = selectedDays.length > 0 ? selectedDays : [...DAYS_OF_WEEK];
     await onDownload({
       format,
@@ -467,26 +518,59 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
             </label>
           </div>
 
-          {/* Export Scope Summary */}
-          <div className="p-3 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-between gap-2 text-xs">
-            <span className="text-muted-foreground font-medium">
-              {estimatedMatches !== null ? (
-                <>
-                  Matching loaded slots:{" "}
-                  <strong className="text-foreground">{estimatedMatches}</strong>
-                </>
-              ) : (
-                "Filters will be queried directly from the server."
-              )}
-            </span>
-            <button
-              type="button"
-              onClick={handleResetModalFilters}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-primary transition-colors"
-            >
-              <RotateCcw className="h-3.5 w-3.5" /> Reset
-            </button>
-          </div>
+          {/* Export Scope & Availability Message */}
+          {checkingMatches ? (
+            <div className="p-3.5 rounded-2xl bg-muted/40 border border-border/60 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <Loader2 className="h-4 w-4 animate-spin text-primary shrink-0" />
+                Checking available timetable slots...
+              </span>
+            </div>
+          ) : hasNoMatches ? (
+            <div className="p-3.5 rounded-2xl bg-destructive/10 border border-destructive/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+              <div className="flex items-start gap-2.5 min-w-0">
+                <div className="p-2 rounded-xl bg-destructive/15 text-destructive shrink-0 mt-0.5">
+                  <AlertTriangle className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <h4 className="text-xs font-bold text-destructive">
+                    No Active Timetable Found
+                  </h4>
+                  <p className="text-[11px] text-destructive/85 font-medium mt-0.5 leading-relaxed">
+                    There is no active timetable for the selected filter. Adjust or reset filters to download.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={handleResetModalFilters}
+                className="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-destructive/15 hover:bg-destructive/20 text-destructive text-xs font-bold transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset Filters
+              </button>
+            </div>
+          ) : (
+            <div className="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-emerald-800 dark:text-emerald-300 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                {estimatedMatches !== null ? (
+                  <span>
+                    Ready to download • <strong>{estimatedMatches}</strong> active slot
+                    {estimatedMatches === 1 ? "" : "s"} matched
+                  </span>
+                ) : (
+                  <span>Filters will be queried directly from the server.</span>
+                )}
+              </span>
+              <button
+                type="button"
+                onClick={handleResetModalFilters}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-800/80 dark:text-emerald-300/80 hover:text-primary transition-colors shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" /> Reset
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -502,24 +586,25 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
           </Button>
           <Button
             type="button"
-            disabled={downloading}
+            disabled={downloading || checkingMatches || hasNoMatches}
+            title={hasNoMatches ? "No active timetable for the selected filter" : undefined}
             onClick={handleSubmit}
-            className="h-10 px-5 text-xs font-bold gap-2"
+            className="h-10 px-5 text-xs font-bold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {downloading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating {format.toUpperCase()}...
-              </>
-            ) : (
-              <>
-                <Download className="h-4 w-4" />
-                Download {format.toUpperCase()}
-              </>
-            )}
-          </Button>
+              {downloading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Generating {format.toUpperCase()}...
+                </>
+              ) : (
+                <>
+                  <Download className="h-4 w-4" />
+                  Download {format.toUpperCase()}
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
-    </div>
-  );
+      );
 };

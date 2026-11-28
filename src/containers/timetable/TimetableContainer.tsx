@@ -318,7 +318,7 @@ function TimetableContainerContent({
     enabled: true,
     startTime: "11:30",
     endTime: "12:00",
-    title: "Lunch & Recess Break",
+    title: "Lunch Break",
   });
   const [showBreakControls, setShowBreakControls] = useState(false);
 
