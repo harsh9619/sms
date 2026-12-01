@@ -32,6 +32,7 @@ export const TimetableHeader: React.FC<TimetableHeaderProps> = ({
 }) => {
   const role = (user?.role || "").toLowerCase();
   const isAdmin = role === "admin";
+  const isStudent = role === "student";
   const todayDay = getCurrentDayOfWeek();
   const isViewingTodayInGrid =
     viewMode === "dayGrid" && (activeGridDay || todayDay).toLowerCase() === todayDay.toLowerCase();
@@ -123,39 +124,41 @@ export const TimetableHeader: React.FC<TimetableHeaderProps> = ({
             <span className="truncate">Download</span>
           </Button>
         </div>
-        {/* View Switcher */}
-        <div className="bg-background/85 p-0.5 rounded-xl border border-border/70 grid grid-cols-2 sm:inline-flex items-center gap-0.5 shadow-xs w-full sm:w-auto">
-          <button
-            type="button"
-            aria-pressed={viewMode === "weekly"}
-            onClick={() => {
-              setViewMode("weekly");
-              setSelectedDay("");
-            }}
-            className={`justify-center px-3 py-1.5 rounded-lg text-xs sm:text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px] ${viewMode === "weekly"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-          >
-            <Calendar className="h-3.5 w-3.5 shrink-0" />
-            <span>Weekly</span>
-          </button>
-          <button
-            type="button"
-            aria-pressed={viewMode === "dayGrid"}
-            onClick={() => {
-              setViewMode("dayGrid");
-              if (!activeGridDay) setActiveGridDay(todayDay);
-            }}
-            className={`justify-center px-3 py-1.5 rounded-lg text-xs sm:text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px] ${viewMode === "dayGrid"
-              ? "bg-primary text-primary-foreground shadow-xs"
-              : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
-              }`}
-          >
-            <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
-            <span>Daily Grid</span>
-          </button>
-        </div>
+        {/* View Switcher - Hidden on student login */}
+        {!isStudent && (
+          <div className="bg-background/85 p-0.5 rounded-xl border border-border/70 grid grid-cols-2 sm:inline-flex items-center gap-0.5 shadow-xs w-full sm:w-auto">
+            <button
+              type="button"
+              aria-pressed={viewMode === "weekly"}
+              onClick={() => {
+                setViewMode("weekly");
+                setSelectedDay("");
+              }}
+              className={`justify-center px-3 py-1.5 rounded-lg text-xs sm:text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px] ${viewMode === "weekly"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                }`}
+            >
+              <Calendar className="h-3.5 w-3.5 shrink-0" />
+              <span>Weekly</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={viewMode === "dayGrid"}
+              onClick={() => {
+                setViewMode("dayGrid");
+                if (!activeGridDay) setActiveGridDay(todayDay);
+              }}
+              className={`justify-center px-3 py-1.5 rounded-lg text-xs sm:text-[11px] font-semibold flex items-center gap-1.5 transition-all cursor-pointer min-h-[32px] ${viewMode === "dayGrid"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+              <span>Daily Grid</span>
+            </button>
+          </div>
+        )}
 
         {/* Desktop Today Quick Jump */}
         {/* {!isViewingTodayInGrid && (

@@ -606,12 +606,12 @@ function TimetableContainerContent({
   const [activeGridDay, setActiveGridDay] = useState<string>(getCurrentDayOfWeek());
 
   // Default to Weekly View on student login
-  // useEffect(() => {
-  //   if (user?.role === "student") {
-  //     setViewMode("weekly");
-  //     setSelectedDay("");
-  //   } 
-  // }, [user?.role]);
+  useEffect(() => {
+    if ((user?.role || "").toLowerCase() === "student") {
+      setViewMode("weekly");
+      setSelectedDay("");
+    }
+  }, [user?.role]);
 
   const uniqueTimeSlots = useMemo(() => {
     const set = new Set<string>();
