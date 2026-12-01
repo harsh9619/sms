@@ -272,7 +272,7 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
                 Download Timetable
               </h3>
               <p className="text-xs text-muted-foreground mt-0.5">
-                Filter schedule criteria and export as PDF or CSV
+                Filter schedule criteria and export as PDF
               </p>
             </div>
           </div>
@@ -354,49 +354,7 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
 
           {/* Class, Division, Teacher, Subject Filters */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {!isStudent && (
-              <>
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                    <GraduationCap className="h-3.5 w-3.5 text-primary" /> Class
-                  </label>
-                  <select
-                    value={classId}
-                    onChange={(e) => {
-                      setClassId(e.target.value);
-                      setDivision("");
-                    }}
-                    className="w-full h-10 rounded-xl border border-input bg-background/80 px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all shadow-xs"
-                  >
-                    <option value="">All Classes</option>
-                    {masterClassOptions.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
 
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
-                    <Layers className="h-3.5 w-3.5 text-primary" /> Division
-                  </label>
-                  <select
-                    value={division}
-                    disabled={!classId}
-                    onChange={(e) => setDivision(e.target.value)}
-                    className="w-full h-10 rounded-xl border border-input bg-background/80 px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
-                  >
-                    <option value="">All Divisions</option>
-                    {divisionOptions.map((div) => (
-                      <option key={div.id || div.name} value={div.id || div.name}>
-                        {div.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </>
-            )}
 
             {!isStudent && !isTeacher && (
               <div className="space-y-1.5">
@@ -435,6 +393,50 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
                 ))}
               </select>
             </div>
+
+            {!isStudent && (
+              <>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <GraduationCap className="h-3.5 w-3.5 text-primary" /> Class
+                  </label>
+                  <select
+                    value={classId}
+                    onChange={(e) => {
+                      setClassId(e.target.value);
+                      setDivision("");
+                    }}
+                    className="w-full h-10 rounded-xl border border-input bg-background/80 px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all shadow-xs"
+                  >
+                    <option value="">All Classes</option>
+                    {masterClassOptions.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {classId && (<div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
+                    <Layers className="h-3.5 w-3.5 text-primary" /> Division
+                  </label>
+                  <select
+                    value={division}
+                    disabled={!classId}
+                    onChange={(e) => setDivision(e.target.value)}
+                    className="w-full h-10 rounded-xl border border-input bg-background/80 px-3 text-xs font-medium text-foreground focus:ring-2 focus:ring-primary/20 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                  >
+                    <option value="">All Divisions</option>
+                    {divisionOptions.map((div) => (
+                      <option key={div.id || div.name} value={div.id || div.name}>
+                        {div.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>)}
+              </>
+            )}
           </div>
 
           {/* Keyword Filter */}
@@ -591,20 +593,20 @@ export const DownloadTimetableModal: React.FC<DownloadTimetableModalProps> = ({
             onClick={handleSubmit}
             className="h-10 px-5 text-xs font-bold gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-              {downloading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Generating {format.toUpperCase()}...
-                </>
-              ) : (
-                <>
-                  <Download className="h-4 w-4" />
-                  Download {format.toUpperCase()}
-                </>
-              )}
-            </Button>
-          </div>
+            {downloading ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Generating {format.toUpperCase()}...
+              </>
+            ) : (
+              <>
+                <Download className="h-4 w-4" />
+                Download {format.toUpperCase()}
+              </>
+            )}
+          </Button>
         </div>
       </div>
-      );
+    </div>
+  );
 };
